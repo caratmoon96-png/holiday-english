@@ -254,7 +254,20 @@ const $=id=>document.getElementById(id);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 function el(t,c,h){const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;}
 const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-function speak(t){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.92;s.speak(u);}catch(e){}}
+/* ---------- robust text-to-speech: explicit English voice, Chrome cancel/speak bug, autoplay unlock, visible warning ---------- */
+let VOICE=null,SPK=null;
+function pickVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];const en=vs.filter(v=>/^en[-_]/i.test(v.lang)||/english/i.test(v.name));
+  VOICE=en.find(v=>/en[-_]US/i.test(v.lang)&&/natural|online|google|aria|jenny|zira|samantha/i.test(v.name))||en.find(v=>/en[-_]US/i.test(v.lang))||en.find(v=>/en[-_]GB/i.test(v.lang))||en[0]||null;return VOICE;}
+if(window.speechSynthesis){pickVoice();speechSynthesis.addEventListener?speechSynthesis.addEventListener("voiceschanged",pickVoice):(speechSynthesis.onvoiceschanged=pickVoice);}
+function ttsWarn(msg){let d=document.getElementById("ttsw");if(!d){d=document.createElement("div");d.id="ttsw";d.setAttribute("role","status");d.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;max-width:92vw;background:#fff3cd;color:#5c4400;border:2px solid #ffcf3a;border-radius:14px;padding:10px 14px;font:700 .95rem/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)";document.body.appendChild(d);}d.innerHTML=msg+' <button type="button" style="margin-left:8px;font:800 .85rem system-ui;border:0;background:#ffcf3a;border-radius:8px;padding:4px 10px;cursor:pointer">OK</button>';d.querySelector("button").onclick=()=>d.remove();clearTimeout(d._t);d._t=setTimeout(()=>d.remove(),9000);}
+function speak(t){const s=window.speechSynthesis;if(!s||!window.SpeechSynthesisUtterance){ttsWarn("🔇 Este navegador no puede leer en voz alta. Abre el sitio en <b>Chrome</b> o <b>Edge</b>.");return;}
+  t=String(t).replace(/<[^>]+>/g,"").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,"").trim();if(!t)return;
+  try{s.cancel();}catch(e){}
+  setTimeout(()=>{try{if(!VOICE)pickVoice();const u=new SpeechSynthesisUtterance(t);if(VOICE){u.voice=VOICE;u.lang=VOICE.lang;}else u.lang="en-US";u.rate=.9;u.pitch=1;u.volume=1;SPK=u;let started=false;
+    u.onstart=()=>{started=true;};u.onerror=e=>{if(e.error!=="interrupted"&&e.error!=="canceled")ttsWarn("🔇 No se pudo reproducir la voz ("+e.error+"). Revisa el volumen de tu dispositivo.");};
+    if(s.paused)s.resume();s.speak(u);
+    setTimeout(()=>{if(!started&&!s.speaking&&SPK===u){if(!(s.getVoices()||[]).length)ttsWarn("🔇 Tu dispositivo no tiene voces instaladas. Usa <b>Chrome</b> o <b>Edge</b>, o instala una voz en inglés en la configuración del sistema.");else ttsWarn("🔇 No se escucha la voz: sube el volumen, revisa que la pestaña no esté silenciada y vuelve a dar clic en 🔊.");}},2500);
+  }catch(e){ttsWarn("🔇 No se pudo reproducir la voz.");}},80);}
 const G=" <span class='gap'>___</span> ";
 
 /* ---------- STATE ---------- */
