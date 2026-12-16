@@ -417,7 +417,7 @@ function notebook(M){const st=openMission(M);const L=XLV===1?NB1:NB2;const pick=
   ${L.map((r,i)=>`<div class="mkr"><b>${r[0]} … ${r[1]}</b><div class="row">${r[2].map(o=>`<button class="btn sm" type="button" data-i="${i}">${o}</button>`).join("")}<input type="text" data-own="${i}" placeholder="✍️ my idea" autocomplete="off"></div></div>`).join("")}
   <div class="nbpage xm"><h3>${XLV===1?"✉️ Dear …":"📝 My New Year's Resolutions"}</h3><div id="np"></div><p class="deco">🎄 ⭐ 🎁 ❄️ ✏️ Draw: ${XLV===1?"your Christmas tree and your present":"you next year doing your resolution"}!</p></div>
   <div class="row"><button class="btn" id="nr" type="button">🔊 Read aloud</button><button class="btn" id="npr" type="button">🖨️ Print</button><button class="btn go" id="nd" type="button">Finish ✔</button></div></div>`;
-  const line=i=>{const r=L[i],v=pick[i];return `${r[0]} ${v?`<b>${v.replace(/[<>&]/g,"")}</b>`:"________"}${r[1]?" "+r[1]:""}`;};
+  const line=i=>{const r=L[i],v=pick[i];return `${r[0]} ${v?`<b>${v.replace(/[<>&]/g,"")}</b>`:"________"}${r[1]?(/^[.,!]/.test(r[1])?"":" ")+r[1]:""}`;};
   const draw=()=>{$("np").innerHTML=L.map((_,i)=>`<p>${line(i)}</p>`).join("");};
   st.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const i=b.dataset.i;pick[i]=b.textContent;b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));st.querySelector(`[data-own="${i}"]`).value="";draw();});
   st.querySelectorAll("[data-own]").forEach(inp=>inp.oninput=()=>{const i=inp.dataset.own;pick[i]=inp.value.trim();inp.parentNode.querySelectorAll("button").forEach(x=>x.classList.remove("on"));draw();});
